@@ -1,0 +1,10 @@
+database.sqlite
+database.sqlite-*
+registered-users*.sqlite
+__pycache__/
+.env
+render-gmail.json
+gmail-settings.json
+gmail.json
+credentials.json
+client_secret*.json

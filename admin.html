@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Database export</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <h1>Database export</h1>
+    <p>Download registered user records as a SQLite file.</p>
+    <p class="message" role="status">$message</p>
+    <form action="/admin/export" method="post">
+      <div class="field">
+        <label for="password">Administrator password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button type="submit">Download database</button>
+    </form>
+    <p class="alternate"><a href="/login.html">Back to sign in</a></p>
+  </main>
+</body>
+</html>

@@ -35,6 +35,7 @@ VERIFY_LIFETIME = 10 * 60
 CLEAR_VERIFY_COOKIE = VERIFY_COOKIE + "=; Max-Age=0" + COOKIE_OPTIONS
 RESET_COOKIE = "basic_auth_reset"
 CLEAR_RESET_COOKIE = RESET_COOKIE + "=; Max-Age=0" + COOKIE_OPTIONS
+ADMIN_EXPORT_PASSWORD = os.environ.get("ADMIN_EXPORT_PASSWORD", "")
 
 
 def initialize():
@@ -81,6 +82,15 @@ def password_hash(password, salt):
 
 def valid_email(email):
     return len(email) <= 254 and re.fullmatch(r"[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9.-]+\.[a-z0-9-]+", email)
+
+
+def mailbox_key(email):
+    address = email.strip().lower()
+    name, _, domain = address.rpartition("@")
+    if domain in ("gmail.com", "googlemail.com"):
+        name = name.split("+", 1)[0].replace(".", "")
+        return name + "@gmail.com"
+    return address
 
 
 def password_error(password, confirmation):
@@ -161,6 +171,10 @@ class AuthSite(BaseHTTPRequestHandler):
         if not self.allowed_host():
             return self.reply(403, b"Open the site using its assigned address.")
         url = urlsplit(self.path)
+        if url.path == "/admin":
+            if len(ADMIN_EXPORT_PASSWORD) < 32:
+                return self.reply(404, b"Page not found.")
+            return self.page("admin.html")
         assets = {"/style.css": "text/css", "/script.js": "text/javascript"}
         if url.path in assets:
             return self.reply(200, (ROOT / url.path[1:]).read_bytes(), assets[url.path])
@@ -227,6 +241,9 @@ class AuthSite(BaseHTTPRequestHandler):
         # Commit each successful write before redirecting the browser.
         with closing(sqlite3.connect(DATABASE, timeout=10)) as db:
             db.row_factory = sqlite3.Row
+            db.create_function("mailbox_key", 1, mailbox_key)
+            if self.path == "/admin/export":
+                return self.export_users(db, form)
             if self.path == "/register":
                 return self.register(db, form)
             if self.path == "/verify":
@@ -245,6 +262,29 @@ class AuthSite(BaseHTTPRequestHandler):
                 return self.redirect("/login.html", CLEAR_COOKIE)
         self.reply(404, b"Page not found.")
 
+    def export_users(self, db, form):
+        if len(ADMIN_EXPORT_PASSWORD) < 32:
+            return self.reply(404, b"Page not found.")
+        supplied = form.get("password", "").encode()
+        if not hmac.compare_digest(supplied, ADMIN_EXPORT_PASSWORD.encode()):
+            return self.page("admin.html", "Incorrect administrator password.", 403)
+
+        # Create a separate database containing only the account directory.
+        rows = db.execute("SELECT id, name, email FROM users ORDER BY id").fetchall()
+        with closing(sqlite3.connect(":memory:")) as snapshot:
+            snapshot.execute("""
+                CREATE TABLE users (
+                    id INTEGER PRIMARY KEY,
+                    name TEXT NOT NULL,
+                    email TEXT NOT NULL UNIQUE
+                )
+            """)
+            snapshot.executemany("INSERT INTO users VALUES (?, ?, ?)", rows)
+            snapshot.commit()
+            data = snapshot.serialize()
+        self.reply(200, data, "application/vnd.sqlite3",
+                   **{"Content-Disposition": 'attachment; filename="registered-users.sqlite"'})
+
     def register(self, db, form):
         name = form.get("name", "").strip()
         email = form.get("email", "").strip().lower()
@@ -261,17 +301,18 @@ class AuthSite(BaseHTTPRequestHandler):
             key = hashlib.sha256(raw.encode()).hexdigest()
             code = str(secrets.randbelow(1000000)).zfill(6)
             now = int(time.time())
+            mailbox = mailbox_key(email)
             with db:
                 db.execute("BEGIN IMMEDIATE")
                 db.execute("DELETE FROM pending_registrations WHERE expires_at<=?", (now,))
-                exists = db.execute("SELECT id FROM users WHERE email=?", (email,)).fetchone()
-                recent = db.execute("SELECT expires_at FROM pending_registrations WHERE email=?", (email,)).fetchone()
+                exists = db.execute("SELECT id FROM users WHERE mailbox_key(email)=?", (mailbox,)).fetchone()
+                recent = db.execute("SELECT expires_at FROM pending_registrations WHERE mailbox_key(email)=? ORDER BY expires_at DESC", (mailbox,)).fetchone()
                 if exists:
                     error = "This email is already registered."
                 elif recent and recent["expires_at"] > now + VERIFY_LIFETIME - 60:
                     error = "A code was recently requested. Wait one minute and try again."
                 else:
-                    db.execute("DELETE FROM pending_registrations WHERE email=?", (email,))
+                    db.execute("DELETE FROM pending_registrations WHERE mailbox_key(email)=?", (mailbox,))
                     db.execute(
                         """INSERT INTO pending_registrations
                         (token_hash,email,name,salt,password_hash,code_hash,expires_at)
@@ -309,6 +350,10 @@ class AuthSite(BaseHTTPRequestHandler):
             ):
                 db.execute("UPDATE pending_registrations SET attempts=attempts+1 WHERE token_hash=?", (key,))
                 return self.page("verify.html", "Incorrect verification code.", 422, email=pending["email"])
+            if db.execute("SELECT id FROM users WHERE mailbox_key(email)=?", (mailbox_key(pending["email"]),)).fetchone():
+                db.execute("DELETE FROM pending_registrations WHERE token_hash=?", (key,))
+                return self.page("register.html", "This email is already registered.", 422,
+                                 name=pending["name"], email=pending["email"])
             db.execute("INSERT INTO users(name,email,salt,password_hash) VALUES(?,?,?,?)",
                        (pending["name"], pending["email"], pending["salt"], pending["password_hash"]))
             db.execute("DELETE FROM pending_registrations WHERE token_hash=?", (key,))
