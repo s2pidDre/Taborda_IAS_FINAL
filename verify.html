@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verify email</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <h1>Verify email</h1>
+    <p>Enter the 6-digit code sent to $email.</p>
+    <p class="message" role="status">$message</p>
+    <form action="/verify" method="post">
+      <div class="field">
+        <label for="code">Verification code</label>
+        <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+        <small>The code expires after 10 minutes.</small>
+      </div>
+      <button type="submit">Verify email</button>
+    </form>
+    <p class="alternate"><a href="/register.html">Start registration again</a></p>
+  </main>
+</body>
+</html>

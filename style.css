@@ -1,0 +1,77 @@
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 20px 16px;
+  background: #f5f6f8;
+  color: #20242b;
+  font: 16px/1.45 "Segoe UI", Arial, sans-serif;
+}
+main {
+  width: min(100%, 400px);
+  min-width: 0;
+  padding: clamp(20px, 4vw, 32px);
+  background: #fff;
+  border: 1px solid #d9dde3;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+h1 { margin: 0 0 22px; font-size: 26px; line-height: 1.2; }
+h2 { margin: 0 0 16px; font-size: 19px; }
+form, .field { display: grid; min-width: 0; }
+form { gap: 16px; }
+.field { gap: 5px; }
+label { font-size: 14px; font-weight: 600; }
+input, button { font: inherit; }
+input:not([type=checkbox]) {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 8px 11px;
+  border: 1px solid #a1a9b3;
+  border-radius: 5px;
+  color: inherit;
+  background: white;
+}
+button { cursor: pointer; }
+button[type=submit] {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid #25364b;
+  border-radius: 5px;
+  background: #25364b;
+  color: white;
+  font-weight: 600;
+}
+button[type=submit]:hover { background: #172638; }
+.password-field { position: relative; }
+.password-field input { padding-right: 64px; }
+.toggle {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  bottom: 4px;
+  width: 54px;
+  background: white;
+  color: #314861;
+  border: 0;
+  border-radius: 4px;
+  font-size: 13px;
+}
+.toggle:hover { background: #eef1f5; }
+.remember { display: flex; align-items: center; gap: 8px; font-weight: 400; }
+.remember input { margin: 0; width: 16px; height: 16px; accent-color: #25364b; }
+small, .username { color: #4e5968; }
+small { font-size: 13px; }
+a { color: #234c78; text-underline-offset: 2px; }
+.alternate { margin: 20px 0 0; text-align: center; font-size: 14px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 14px; border-bottom: 1px solid #ddd; padding-bottom: 16px; margin-bottom: 22px; }
+header h1 { margin: 0; }
+.username { margin: 3px 0 0; font-size: 14px; }
+button.secondary { white-space: nowrap; background: white; border-color: #a1a9b3; color: #25364b; font-size: 14px; }
+button.secondary:hover { background: #eef1f5; }
+.message { margin: 0 0 16px; padding: 10px; background: #f1f4f8; font-size: 14px; }
+.message:empty { display: none; }
+:focus-visible { outline: 2px solid #3768a0; outline-offset: 2px; }

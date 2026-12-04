@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verify reset code</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <h1>Check your email</h1>
+    <p>If the email belongs to an account, a reset code will arrive in that inbox.</p>
+    <p class="message" role="status">$message</p>
+    <form action="/reset-code" method="post">
+      <div class="field">
+        <label for="code">Verification code</label>
+        <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+        <small>The code expires after 10 minutes.</small>
+      </div>
+      <button type="submit">Verify code</button>
+    </form>
+    <p class="alternate"><a href="/forgot.html">Request another code</a></p>
+    <p class="alternate"><a href="/login.html">Back to sign in</a></p>
+  </main>
+</body>
+</html>
